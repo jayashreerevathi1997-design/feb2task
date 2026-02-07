@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.2.2 - Interactive UI Components</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ===== 1. SIDEBAR ===== */
+        .sidebar {
+            width: 240px;
+            min-height: 100vh;
+            background: #1e293b;
+            color: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        .sidebar.closed { transform: translateX(-240px); }
+        .sidebar-header {
+            padding: 18px 15px;
+            border-bottom: 1px solid #334155;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .sidebar-menu { list-style: none; padding: 10px 0; }
+        .sidebar-menu li a {
+            display: block;
+            padding: 11px 18px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .sidebar-menu li a:hover { background: #334155; color: #fff; }
+        /* 2. Highlight selected menu item */
+        .sidebar-menu li a.active {
+            background: #3b82f6;
+            color: #fff;
+            border-left: 3px solid #93c5fd;
+        }
+        .sidebar-toggle {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1100;
+            width: 36px;
+            height: 36px;
+            background: #1e293b;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: left 0.3s ease;
+        }
+        .sidebar-toggle.shifted { left: 252px; }
+
+        /* ===== MAIN ===== */
+        .main {
+            margin-left: 240px;
+            flex: 1;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+            padding-bottom: 60px;
+        }
+        .main.expanded { margin-left: 0; }
+
+        /* ===== 15. HEADER ===== */
+        .main-header {
+            background: #fff;
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+        .main-header.scrolled {
+            background: #1e293b;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .main-header.scrolled .header-title { color: #fff; }
+        .header-title { font-size: 20px; font-weight: 600; color: #1e293b; transition: color 0.3s; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background: #3b82f6; color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: #2563eb; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-danger:hover:not(:disabled) { background: #dc2626; }
+        .btn-success { background: #22c55e; color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #16a34a; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+        /* ===== 3-4. DROPDOWN ===== */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-btn {
+            padding: 8px 14px;
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dropdown-btn:hover { background: #f8fafc; }
+        .dropdown-arrow { font-size: 10px; transition: transform 0.2s; }
+        .dropdown.open .dropdown-arrow { transform: rotate(180deg); }
+        .dropdown-menu {
+            position: absolute;
+            top: 110%;
+            left: 0;
+            min-width: 160px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+            z-index: 300;
+        }
+        .dropdown.open .dropdown-menu { display: block; }
+        .dropdown-menu a {
+            display: block;
+            padding: 9px 14px;
+            color: #333;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .dropdown-menu a:hover { background: #f1f5f9; }
+
+        /* ===== 5. TOOLTIP ===== */
+        .tooltip-wrap { position: relative; display: inline-block; }
+        .tooltip-trigger {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tooltip-box {
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            background: #1e293b;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s;
+        }
+        .tooltip-box::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid transparent;
+            border-top-color: #1e293b;
+        }
+        .tooltip-wrap:hover .tooltip-box {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* ===== SECTIONS ===== */
+        .content-body { padding: 25px; }
+        .section {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .section-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+        /* ===== 6. MOUSE ENTER/LEAVE BOX ===== */
+        .hover-box {
+            width: 200px;
+            height: 100px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: #64748b;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .hover-box.entered { background: #dbeafe; border: 2px solid #3b82f6; color: #1d4ed8; }
+
+        /* ===== 7. ACCORDION ===== */
+        .accordion-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+        .accordion-header {
+            padding: 12px 16px;
+            background: #f8fafc;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .accordion-header:hover { background: #f1f5f9; }
+        .accordion-icon { font-size: 10px; transition: transform 0.2s; }
+        .accordion-item.open .accordion-icon { transform: rotate(180deg); }
+        .accordion-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .accordion-item.open .accordion-body { max-height: 200px; }
+        .accordion-content {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* ===== 8-10. MODAL ===== */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 500;
+            display: none;
+        }
+        .overlay.active { display: block; }
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            min-width: 380px;
+            max-width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            z-index: 600;
+            display: none;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+        .modal.active { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .modal h3 { font-size: 18px; margin-bottom: 8px; }
+        .modal p { font-size: 14px; color: #64748b; margin-bottom: 18px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        /* ===== 11. GRID / LIST VIEW TOGGLE ===== */
+        .view-toggle { display: flex; gap: 4px; }
+        .view-btn {
+            width: 30px; height: 30px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .view-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+        /* ===== 12-13. TABS ===== */
+        .tab-nav { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 15px; }
+        .tab-btn {
+            padding: 10px 18px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #64748b;
+            position: relative;
+            transition: color 0.2s;
+        }
+        .tab-btn:hover { color: #1e293b; }
+        .tab-btn.active { color: #3b82f6; font-weight: 600; }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0; right: 0;
+            height: 2px;
+            background: #3b82f6;
+        }
+        .tab-panel { display: none; font-size: 14px; color: #475569; }
+        .tab-panel.active { display: block; }
+
+        /* ===== 14. BACK TO TOP ===== */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 200;
+        }
+        .back-to-top.visible { opacity: 1; transform: translateY(0); }
+
+        /* ===== 16-25. LIST CRUD ===== */
+        .list-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .list-controls input {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            flex: 1;
+            min-width: 160px;
+        }
+        .list-info { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+        .list-container { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            animation: fadeIn 0.25s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .list-item:last-child { border-bottom: none; }
+        .list-item:hover { background: #f8fafc; }
+        .list-item .item-text { flex: 1; }
+        .list-item .item-actions { display: flex; gap: 5px; }
+        .list-item .edit-input {
+            padding: 4px 8px;
+            border: 1px solid #3b82f6;
+            border-radius: 4px;
+            font-size: 13px;
+            flex: 1;
+        }
+        /* 20. Empty message */
+        .list-empty {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+        .list-empty .icon { font-size: 30px; margin-bottom: 8px; }
+
+        /* ===== 26-30. CHECKBOX LIST ===== */
+        .checkbox-list { margin-top: 10px; }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .checkbox-item:hover { background: #f8fafc; }
+        .checkbox-item.checked { background: #eff6ff; border-color: #93c5fd; }
+        .checkbox-item input[type="checkbox"] { accent-color: #3b82f6; width: 16px; height: 16px; }
+        .selection-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* ===== 31-40. FORM ===== */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            max-width: 600px;
+        }
+        .form-grid .full-width { grid-column: 1 / -1; }
+        .form-group { position: relative; }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 9px 12px;
+            border: 2px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #3b82f6; }
+        .form-group input.error { border-color: #ef4444; }
+        /* 34. Inline error */
+        .field-error {
+            font-size: 11px;
+            color: #ef4444;
+            margin-top: 3px;
+            display: none;
+        }
+        .field-error.visible { display: block; }
+        /* 36. Password strength */
+        .pw-strength-bar { height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: 5px; overflow: hidden; }
+        .pw-strength-fill { height: 100%; border-radius: 2px; transition: all 0.3s; width: 0; }
+        .pw-strength-text { font-size: 11px; margin-top: 3px; }
+        /* 37. Password toggle */
+        .pw-wrap { position: relative; }
+        .pw-wrap .pw-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            color: #94a3b8;
+        }
+        .pw-wrap input { padding-right: 36px; }
+        /* 39. Submitted data card */
+        .submitted-card {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 13px;
+            display: none;
+        }
+        .submitted-card.visible { display: block; }
+        .submitted-card h4 { color: #166534; margin-bottom: 8px; }
+        .submitted-card .data-row { display: flex; gap: 8px; margin-bottom: 4px; }
+        .submitted-card .data-label { color: #16a34a; font-weight: 600; min-width: 80px; }
+
+        /* ===== 41-45. CARDS ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .cards-grid.list-mode {
+            grid-template-columns: 1fr;
+        }
+        .cards-grid.list-mode .data-card { display: flex; align-items: center; gap: 15px; }
+        .cards-grid.list-mode .card-icon { width: 50px; height: 50px; font-size: 22px; margin-bottom: 0; }
+        .data-card {
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            animation: fadeIn 0.3s ease;
+        }
+        .data-card:hover { border-color: #93c5fd; box-shadow: 0 4px 12px rgba(59,130,246,0.1); }
+        .data-card.selected { border-color: #3b82f6; background: #eff6ff; }
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background: #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 10px;
+        }
+        .card-name { font-size: 14px; font-weight: 600; }
+        .card-sub { font-size: 12px; color: #64748b; margin-top: 3px; }
+        .card-actions { display: flex; gap: 5px; margin-top: 10px; }
+
+        /* ===== 45. CONFIRM DELETE MODAL ===== */
+        .confirm-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.85);
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            min-width: 350px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            z-index: 600;
+            display: none;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+        .confirm-modal.active { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+        /* ===== 46-49. LOCALSTORAGE ===== */
+        .storage-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 13px;
+        }
+        .storage-box pre {
+            background: #1e293b;
+            color: #22c55e;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        /* ===== 50. COMBINED LIST + SEARCH + FILTER ===== */
+        .combo-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .combo-controls input {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            flex: 1;
+            min-width: 150px;
+        }
+        .combo-filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .filter-chip {
+            padding: 5px 12px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .filter-chip:hover { border-color: #3b82f6; }
+        .filter-chip.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+        .combo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .combo-item .tag {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 1. SIDEBAR ===== -->
+    <button class="sidebar-toggle shifted" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">📋 Menu</div>
+        <ul class="sidebar-menu" id="sidebarMenu">
+            <li><a href="#" class="active" onclick="selectMenu(this,event)">🏠 Dashboard</a></li>
+            <li><a href="#" onclick="selectMenu(this,event)">📦 Components</a></li>
+            <li><a href="#" onclick="selectMenu(this,event)">📝 Forms</a></li>
+            <li><a href="#" onclick="selectMenu(this,event)">🃏 Cards</a></li>
+            <li><a href="#" onclick="selectMenu(this,event)">💾 Storage</a></li>
+            <li><a href="#" onclick="selectMenu(this,event)">⚙️ Settings</a></li>
+        </ul>
+    </aside>
+
+    <!-- ===== MAIN ===== -->
+    <div class="main" id="main">
+
+        <!-- 15. HEADER -->
+        <div class="main-header" id="mainHeader">
+            <span class="header-title">Interactive UI Components</span>
+            <div class="header-actions">
+                <!-- 5. TOOLTIPS -->
+                <div class="tooltip-wrap">
+                    <button class="tooltip-trigger">🔔</button>
+                    <span class="tooltip-box">Notifications</span>
+                </div>
+                <div class="tooltip-wrap">
+                    <button class="tooltip-trigger">⚙️</button>
+                    <span class="tooltip-box">Settings</span>
+                </div>
+                <!-- 3-4. DROPDOWNS -->
+                <div class="dropdown" id="dd1">
+                    <button class="dropdown-btn" onclick="toggleDD('dd1')">File <span class="dropdown-arrow">▼</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" onclick="event.preventDefault()">New</a>
+                        <a href="#" onclick="event.preventDefault()">Open</a>
+                        <a href="#" onclick="event.preventDefault()">Save</a>
+                    </div>
+                </div>
+                <div class="dropdown" id="dd2">
+                    <button class="dropdown-btn" onclick="toggleDD('dd2')">Edit <span class="dropdown-arrow">▼</span></button>
+                    <div class="dropdown-menu">
+                        <a href="#" onclick="event.preventDefault()">Cut</a>
+                        <a href="#" onclick="event.preventDefault()">Copy</a>
+                        <a href="#" onclick="event.preventDefault()">Paste</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-body">
+
+            <!-- ===== 6. MOUSE ENTER/LEAVE ===== -->
+            <div class="section">
+                <div class="section-title">6. Mouse Enter / Leave</div>
+                <div class="hover-box" id="hoverBox"
+                    onmouseenter="hoverBox(true)"
+                    onmouseleave="hoverBox(false)">
+                    Hover over me
+                </div>
+            </div>
+
+            <!-- ===== 7. ACCORDION ===== -->
+            <div class="section">
+                <div class="section-title">7. Accordion (Multiple Open)</div>
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="toggleAccordion(this)">What is HTML? <span class="accordion-icon">▼</span></div>
+                    <div class="accordion-body"><div class="accordion-content">HTML (HyperText Markup Language) is the standard markup language for creating web pages and web applications.</div></div>
+                </div>
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="toggleAccordion(this)">What is CSS? <span class="accordion-icon">▼</span></div>
+                    <div class="accordion-body"><div class="accordion-content">CSS (Cascading Style Sheets) is a style sheet language used for describing the presentation of a document written in HTML.</div></div>
+                </div>
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="toggleAccordion(this)">What is JavaScript? <span class="accordion-icon">▼</span></div>
+                    <div class="accordion-body"><div class="accordion-content">JavaScript is a high-level, dynamic programming language that is widely used for creating interactive and dynamic web content.</div></div>
+                </div>
+            </div>
+
+            <!-- ===== 8-10. MODAL ===== -->
+            <div class="section">
+                <div class="section-title">8-10. Modal</div>
+                <button class="btn btn-primary" onclick="openModal()">Open Modal</button>
+            </div>
+
+            <!-- ===== 11-13. TABS + VIEW TOGGLE ===== -->
+            <div class="section">
+                <div class="section-title">11-13. Tabs & View Toggle</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div class="tab-nav" style="margin-bottom:0;">
+                        <button class="tab-btn active" onclick="switchTab('tabA',this)">Overview</button>
+                        <button class="tab-btn" onclick="switchTab('tabB',this)">Features</button>
+                        <button class="tab-btn" onclick="switchTab('tabC',this)">Pricing</button>
+                    </div>
+                    <div class="view-toggle">
+                        <button class="view-btn active" id="gridBtn" onclick="setCardView('grid')">⊞</button>
+                        <button class="view-btn" id="listBtn" onclick="setCardView('list')">☰</button>
+                    </div>
+                </div>
+                <div class="tab-panel active" id="tabA"><p>This is the Overview panel. It contains a summary of all features.</p></div>
+                <div class="tab-panel" id="tabB"><p>Features include sidebar, dropdowns, accordions, modals, tabs, and more.</p></div>
+                <div class="tab-panel" id="tabC"><p>This project is free and open source. No pricing required!</p></div>
+            </div>
+
+            <!-- ===== 16-25. LIST CRUD ===== -->
+            <div class="section">
+                <div class="section-title">16-25. List CRUD + Search + Sort</div>
+                <div class="list-controls">
+                    <input type="text" id="listInput" placeholder="Add new item..." onkeydown="if(event.key==='Enter')addListItem()">
+                    <button class="btn btn-primary" onclick="addListItem()">+ Add</button>
+                    <input type="text" id="listSearch" placeholder="🔍 Search..." oninput="filterList()">
+                    <!-- 22-23. Sort -->
+                    <button class="btn btn-secondary" onclick="sortList()">Sort <span id="sortIcon">↑</span></button>
+                    <!-- 25. Reset -->
+                    <button class="btn btn-secondary" onclick="resetList()">↺ Reset</button>
+                </div>
+                <div class="list-info">
+                    <span id="listCount">Total: 0</span> &nbsp;|&nbsp; <span id="filteredCount">Showing: 0</span>
+                </div>
+                <div class="list-container" id="listContainer"></div>
+            </div>
+
+            <!-- ===== 26-30. CHECKBOX LIST ===== -->
+            <div class="section">
+                <div class="section-title">26-30. Checkbox List</div>
+                <div class="selection-info">
+                    <span id="checkCount">Selected: 0</span>
+                    <!-- 29. Button enabled only when selected -->
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-primary btn-sm" id="processBtn" disabled onclick="alert('Processing '+getCheckedCount()+' items!')">Process Selected</button>
+                        <!-- 30. Clear all -->
+                        <button class="btn btn-secondary btn-sm" onclick="clearChecks()">Clear All</button>
+                    </div>
+                </div>
+                <div class="checkbox-list" id="checkboxList"></div>
+            </div>
+
+            <!-- ===== 31-40. FORM ===== -->
+            <div class="section">
+                <div class="section-title">31-40. Form with Validation</div>
+                <form id="mainForm" onsubmit="submitForm(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>First Name *</label>
+                            <input type="text" id="fName" oninput="validateForm()" onblur="blurField(this,'fNameErr','First name required')">
+                            <div class="field-error" id="fNameErr">First name required</div>
+                        </div>
+                        <div class="form-group">
+                            <label>Last Name *</label>
+                            <input type="text" id="lName" oninput="validateForm()" onblur="blurField(this,'lNameErr','Last name required')">
+                            <div class="field-error" id="lNameErr">Last name required</div>
+                        </div>
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" id="fEmail" oninput="validateForm()" onblur="blurField(this,'fEmailErr','Valid email required')">
+                            <div class="field-error" id="fEmailErr">Valid email required</div>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="fPhone" oninput="validateForm()">
+                        </div>
+                        <div class="form-group">
+                            <label>Password *</label>
+                            <div class="pw-wrap">
+                                <input type="password" id="fPassword" oninput="checkPwStrength();validateForm()" onblur="blurField(this,'fPwErr','Password required')">
+                                <button type="button" class="pw-toggle" onclick="togglePw()">👁</button>
+                            </div>
+                            <div class="field-error" id="fPwErr">Password required</div>
+                            <div class="pw-strength-bar"><div class="pw-strength-fill" id="pwFill"></div></div>
+                            <div class="pw-strength-text" id="pwText"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Role</label>
+                            <select id="fRole">
+                                <option value="">Select role</option>
+                                <option>Developer</option>
+                                <option>Designer</option>
+                                <option>Manager</option>
+                            </select>
+                        </div>
+                        <div class="full-width" style="display:flex;gap:10px;">
+                            <!-- 35. Disabled until valid -->
+                            <button type="submit" class="btn btn-primary" id="formSubmit" disabled>Submit</button>
+                            <!-- 38. Reset form -->
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">Reset</button>
+                        </div>
+                    </div>
+                </form>
+                <!-- 39. Submitted data card -->
+                <div class="submitted-card" id="submittedCard">
+                    <h4>✅ Submitted Data</h4>
+                    <div id="submittedData"></div>
+                </div>
+            </div>
+
+            <!-- ===== 41-45. CARDS ===== -->
+            <div class="section">
+                <div class="section-title">41-45. Cards from Array</div>
+                <div class="cards-grid" id="cardsGrid"></div>
+            </div>
+
+            <!-- ===== 46-49. LOCALSTORAGE ===== -->
+            <div class="section">
+                <div class="section-title">46-49. localStorage</div>
+                <div class="section-row">
+                    <input type="text" id="storageInput" placeholder="Type to store..." oninput="updateStorage()" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;flex:1;">
+                    <button class="btn btn-danger btn-sm" onclick="clearStorage()">Clear Storage</button>
+                </div>
+                <div class="storage-box">
+                    <span>Stored Data:</span>
+                    <pre id="storageDisplay">null</pre>
+                </div>
+            </div>
+
+            <!-- ===== 50. COMBINED LIST + SEARCH + FILTER ===== -->
+            <div class="section">
+                <div class="section-title">50. Combined List + Search + Filter</div>
+                <div class="combo-controls">
+                    <input type="text" id="comboSearch" placeholder="🔍 Search items..." oninput="renderCombo()">
+                    <button class="btn btn-secondary btn-sm" onclick="resetCombo()">Reset</button>
+                </div>
+                <div class="combo-filters" id="comboFilters"></div>
+                <div id="comboList"></div>
+                <div class="list-info" id="comboInfo"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 14. BACK TO TOP -->
+    <button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+    <!-- OVERLAY -->
+    <div class="overlay" id="overlay" onclick="closeModal();closeConfirm()"></div>
+
+    <!-- 8. MODAL -->
+    <div class="modal" id="modal">
+        <h3>📌 Sample Modal</h3>
+        <p>This modal can be closed by clicking the button below, pressing the X, or clicking outside the modal content area.</p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="closeModal()">OK</button>
+        </div>
+    </div>
+
+    <!-- 45. CONFIRM DELETE MODAL -->
+    <div class="confirm-modal" id="confirmModal">
+        <h3>⚠️ Delete Card?</h3>
+        <p id="confirmText">Are you sure you want to delete this card?</p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+            <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 1. SIDEBAR TOGGLE =====
+        function toggleSidebar() {
+            var sb = document.getElementById('sidebar');
+            var mn = document.getElementById('main');
+            var tg = document.getElementById('sidebarToggle');
+            sb.classList.toggle('closed');
+            mn.classList.toggle('expanded');
+            tg.classList.toggle('shifted');
+        }
+
+        // ===== 2. ACTIVE MENU ITEM =====
+        function selectMenu(el, e) {
+            e.preventDefault();
+            document.querySelectorAll('.sidebar-menu a').forEach(function(a) { a.classList.remove('active'); });
+            el.classList.add('active');
+        }
+
+        // ===== 3-4. DROPDOWN (close other when one opens) =====
+        function toggleDD(id) {
+            document.querySelectorAll('.dropdown').forEach(function(d) {
+                if (d.id !== id) d.classList.remove('open');
+            });
+            document.getElementById(id).classList.toggle('open');
+        }
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.dropdown')) {
+                document.querySelectorAll('.dropdown').forEach(function(d) { d.classList.remove('open'); });
+            }
+        });
+
+        // ===== 6. MOUSE ENTER/LEAVE =====
+        function hoverBox(entered) {
+            var box = document.getElementById('hoverBox');
+            if (entered) {
+                box.classList.add('entered');
+                box.textContent = '🟢 Mouse Entered!';
+            } else {
+                box.classList.remove('entered');
+                box.textContent = '🔴 Mouse Left!';
+                setTimeout(function() { box.textContent = 'Hover over me'; }, 1500);
+            }
+        }
+
+        // ===== 7. ACCORDION (multiple open) =====
+        function toggleAccordion(header) {
+            header.parentElement.classList.toggle('open');
+        }
+
+        // ===== 8-10. MODAL =====
+        function openModal() {
+            document.getElementById('overlay').classList.add('active');
+            document.getElementById('modal').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // ===== 11. VIEW TOGGLE =====
+        function setCardView(mode) {
+            var grid = document.getElementById('cardsGrid');
+            document.getElementById('gridBtn').classList.toggle('active', mode === 'grid');
+            document.getElementById('listBtn').classList.toggle('active', mode === 'list');
+            grid.classList.toggle('list-mode', mode === 'list');
+        }
+
+        // ===== 12-13. TABS =====
+        function switchTab(id, btn) {
+            document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+            document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+            btn.classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        // ===== 14. BACK TO TOP + 15. HEADER SCROLL =====
+        window.addEventListener('scroll', function() {
+            var btn = document.getElementById('backToTop');
+            var hdr = document.getElementById('mainHeader');
+            if (window.scrollY > 300) {
+                btn.classList.add('visible');
+            } else {
+                btn.classList.remove('visible');
+            }
+            if (window.scrollY > 50) {
+                hdr.classList.add('scrolled');
+            } else {
+                hdr.classList.remove('scrolled');
+            }
+        });
+
+        // ===== 16-25. LIST CRUD =====
+        var originalList = ['Learn HTML', 'Practice CSS', 'Study JavaScript', 'Build Projects', 'Read Documentation'];
+        var listItems = originalList.slice();
+        var sortAsc = true;
+
+        function renderList() {
+            var container = document.getElementById('listContainer');
+            var search = document.getElementById('listSearch').value.toLowerCase();
+            var filtered = listItems.filter(function(item) { return item.toLowerCase().indexOf(search) !== -1; });
+
+            document.getElementById('listCount').textContent = 'Total: ' + listItems.length;
+            document.getElementById('filteredCount').textContent = 'Showing: ' + filtered.length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="list-empty"><div class="icon">📭</div><p>' +
+                    (listItems.length === 0 ? 'List is empty. Add an item above!' : 'No matching items found.') + '</p></div>';
+                return;
+            }
+            var html = '';
+            filtered.forEach(function(item, idx) {
+                var realIdx = listItems.indexOf(item);
+                html += '<div class="list-item" id="li-' + realIdx + '">' +
+                    '<span class="item-text">' + item + '</span>' +
+                    '<div class="item-actions">' +
+                    '<button class="btn btn-secondary btn-xs" onclick="editListItem(' + realIdx + ')">✏️</button>' +
+                    '<button class="btn btn-danger btn-xs" onclick="removeListItem(' + realIdx + ')">✕</button>' +
+                    '</div></div>';
+            });
+            container.innerHTML = html;
+        }
+
+        // 16. Add item
+        function addListItem() {
+            var input = document.getElementById('listInput');
+            var val = input.value.trim();
+            if (!val) return;
+            listItems.push(val);
+            input.value = '';
+            renderList();
+        }
+
+        // 17. Remove item
+        function removeListItem(idx) {
+            listItems.splice(idx, 1);
+            renderList();
+        }
+
+        // 18. Edit item
+        function editListItem(idx) {
+            var el = document.getElementById('li-' + idx);
+            var text = listItems[idx];
+            el.innerHTML = '<input class="edit-input" value="' + text + '" onkeydown="if(event.key===\'Enter\')saveEdit(' + idx + ',this)">' +
+                '<div class="item-actions"><button class="btn btn-success btn-xs" onclick="saveEdit(' + idx + ',this.parentElement.previousElementSibling)">✓</button>' +
+                '<button class="btn btn-secondary btn-xs" onclick="renderList()">✕</button></div>';
+            el.querySelector('input').focus();
+        }
+        function saveEdit(idx, input) {
+            var val = input.value.trim();
+            if (val) listItems[idx] = val;
+            renderList();
+        }
+
+        // 21. Filter / Search
+        function filterList() { renderList(); }
+
+        // 22-23. Sort
+        function sortList() {
+            listItems.sort();
+            if (!sortAsc) listItems.reverse();
+            sortAsc = !sortAsc;
+            document.getElementById('sortIcon').textContent = sortAsc ? '↑' : '↓';
+            renderList();
+        }
+
+        // 25. Reset
+        function resetList() {
+            listItems = originalList.slice();
+            document.getElementById('listSearch').value = '';
+            sortAsc = true;
+            document.getElementById('sortIcon').textContent = '↑';
+            renderList();
+        }
+
+        renderList();
+
+        // ===== 26-30. CHECKBOX LIST =====
+        var checkData = ['React', 'Vue', 'Angular', 'Svelte', 'Next.js', 'Nuxt', 'Remix', 'Astro'];
+        var checkedSet = new Set();
+
+        function renderCheckboxes() {
+            var container = document.getElementById('checkboxList');
+            var html = '';
+            checkData.forEach(function(item, i) {
+                var isChecked = checkedSet.has(i);
+                html += '<label class="checkbox-item' + (isChecked ? ' checked' : '') + '">' +
+                    '<input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onchange="toggleCheck(' + i + ')">' +
+                    item + '</label>';
+            });
+            container.innerHTML = html;
+            updateCheckInfo();
+        }
+
+        function toggleCheck(i) {
+            if (checkedSet.has(i)) checkedSet.delete(i); else checkedSet.add(i);
+            renderCheckboxes();
+        }
+
+        function getCheckedCount() { return checkedSet.size; }
+
+        function updateCheckInfo() {
+            document.getElementById('checkCount').textContent = 'Selected: ' + checkedSet.size;
+            document.getElementById('processBtn').disabled = checkedSet.size === 0;
+        }
+
+        function clearChecks() {
+            checkedSet.clear();
+            renderCheckboxes();
+        }
+
+        renderCheckboxes();
+
+        // ===== 31-40. FORM =====
+        // 32. Store in state object
+        var formState = { fName: '', lName: '', fEmail: '', fPhone: '', fPassword: '', fRole: '' };
+
+        function updateFormState() {
+            formState.fName = document.getElementById('fName').value;
+            formState.lName = document.getElementById('lName').value;
+            formState.fEmail = document.getElementById('fEmail').value;
+            formState.fPhone = document.getElementById('fPhone').value;
+            formState.fPassword = document.getElementById('fPassword').value;
+            formState.fRole = document.getElementById('fRole').value;
+        }
+
+        // 33/35. Validate
+        function validateForm() {
+            updateFormState();
+            var valid = formState.fName.trim() && formState.lName.trim() && formState.fEmail.trim() && formState.fPassword;
+            document.getElementById('formSubmit').disabled = !valid;
+        }
+
+        // 34. Blur field error
+        function blurField(input, errId, msg) {
+            if (!input.value.trim()) {
+                input.classList.add('error');
+                document.getElementById(errId).classList.add('visible');
+            } else {
+                input.classList.remove('error');
+                document.getElementById(errId).classList.remove('visible');
+            }
+        }
+
+        // 36. Password strength
+        function checkPwStrength() {
+            var val = document.getElementById('fPassword').value;
+            var fill = document.getElementById('pwFill');
+            var text = document.getElementById('pwText');
+            var s = 0;
+            if (val.length >= 4) s++;
+            if (val.length >= 8) s++;
+            if (/[A-Z]/.test(val) && /[0-9]/.test(val)) s++;
+            if (/[^A-Za-z0-9]/.test(val)) s++;
+            var levels = [
+                { w: '0%', c: '#e2e8f0', t: '' },
+                { w: '25%', c: '#ef4444', t: 'Weak' },
+                { w: '50%', c: '#f59e0b', t: 'Fair' },
+                { w: '75%', c: '#3b82f6', t: 'Good' },
+                { w: '100%', c: '#22c55e', t: 'Strong' }
+            ];
+            fill.style.width = levels[s].w;
+            fill.style.background = levels[s].c;
+            text.textContent = levels[s].t;
+            text.style.color = levels[s].c;
+        }
+
+        // 37. Toggle password
+        function togglePw() {
+            var pw = document.getElementById('fPassword');
+            var btn = pw.parentElement.querySelector('.pw-toggle');
+            if (pw.type === 'password') { pw.type = 'text'; btn.textContent = '🙈'; }
+            else { pw.type = 'password'; btn.textContent = '👁'; }
+        }
+
+        // 38. Reset form
+        function resetForm() {
+            document.getElementById('mainForm').reset();
+            document.querySelectorAll('.field-error').forEach(function(e) { e.classList.remove('visible'); });
+            document.querySelectorAll('#mainForm input').forEach(function(e) { e.classList.remove('error'); e.disabled = false; });
+            document.getElementById('formSubmit').disabled = true;
+            document.getElementById('pwFill').style.width = '0';
+            document.getElementById('pwText').textContent = '';
+            document.getElementById('submittedCard').classList.remove('visible');
+            formState = { fName: '', lName: '', fEmail: '', fPhone: '', fPassword: '', fRole: '' };
+        }
+
+        // 38-40. Submit form
+        function submitForm(e) {
+            e.preventDefault();
+            updateFormState();
+            // 40. Prevent if empty
+            if (!formState.fName || !formState.lName || !formState.fEmail || !formState.fPassword) return;
+
+            // 39. Display submitted data
+            var html = '';
+            html += '<div class="data-row"><span class="data-label">Name:</span>' + formState.fName + ' ' + formState.lName + '</div>';
+            html += '<div class="data-row"><span class="data-label">Email:</span>' + formState.fEmail + '</div>';
+            html += '<div class="data-row"><span class="data-label">Phone:</span>' + (formState.fPhone || 'N/A') + '</div>';
+            html += '<div class="data-row"><span class="data-label">Role:</span>' + (formState.fRole || 'N/A') + '</div>';
+            document.getElementById('submittedData').innerHTML = html;
+            document.getElementById('submittedCard').classList.add('visible');
+
+            // Disable inputs
+            document.querySelectorAll('#mainForm input, #mainForm select').forEach(function(el) { el.disabled = true; });
+            document.getElementById('formSubmit').disabled = true;
+        }
+
+        // ===== 41-45. CARDS =====
+        var cardsData = [
+            { id: 1, name: 'Dashboard', icon: '📊', desc: 'Analytics overview' },
+            { id: 2, name: 'Messages', icon: '💬', desc: 'Chat system' },
+            { id: 3, name: 'Calendar', icon: '📅', desc: 'Event planner' },
+            { id: 4, name: 'Tasks', icon: '✅', desc: 'Task manager' },
+            { id: 5, name: 'Settings', icon: '⚙️', desc: 'App config' },
+            { id: 6, name: 'Users', icon: '👥', desc: 'User management' }
+        ];
+        var selectedCardId = null;
+        var deleteCardId = null;
+
+        function renderCards() {
+            var grid = document.getElementById('cardsGrid');
+            var html = '';
+            cardsData.forEach(function(card) {
+                html += '<div class="data-card' + (card.id === selectedCardId ? ' selected' : '') + '" onclick="selectCard(' + card.id + ')">' +
+                    '<div class="card-icon">' + card.icon + '</div>' +
+                    '<div class="card-name">' + card.name + '</div>' +
+                    '<div class="card-sub">' + card.desc + '</div>' +
+                    '<div class="card-actions">' +
+                    '<button class="btn btn-danger btn-xs" onclick="event.stopPropagation();askDelete(' + card.id + ')">🗑️ Delete</button>' +
+                    '</div></div>';
+            });
+            grid.innerHTML = html;
+        }
+
+        // 44. Select card
+        function selectCard(id) {
+            selectedCardId = (selectedCardId === id) ? null : id;
+            renderCards();
+        }
+
+        // 45. Confirm before delete
+        function askDelete(id) {
+            deleteCardId = id;
+            var card = cardsData.find(function(c) { return c.id === id; });
+            document.getElementById('confirmText').textContent = 'Are you sure you want to delete "' + card.name + '"?';
+            document.getElementById('overlay').classList.add('active');
+            document.getElementById('confirmModal').classList.add('active');
+        }
+        function closeConfirm() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('confirmModal').classList.remove('active');
+            deleteCardId = null;
+        }
+        // 43. Delete card
+        function confirmDelete() {
+            cardsData = cardsData.filter(function(c) { return c.id !== deleteCardId; });
+            if (selectedCardId === deleteCardId) selectedCardId = null;
+            closeConfirm();
+            renderCards();
+        }
+
+        renderCards();
+
+        // ===== 46-49. LOCALSTORAGE =====
+        // 47. Retrieve on load
+        (function() {
+            var stored = localStorage.getItem('app_data_722');
+            if (stored) {
+                document.getElementById('storageInput').value = stored;
+                document.getElementById('storageDisplay').textContent = JSON.stringify({ value: stored, savedAt: localStorage.getItem('app_data_722_time') }, null, 2);
+            }
+        })();
+
+        // 46/48. Store and update
+        function updateStorage() {
+            var val = document.getElementById('storageInput').value;
+            var time = new Date().toLocaleString();
+            localStorage.setItem('app_data_722', val);
+            localStorage.setItem('app_data_722_time', time);
+            document.getElementById('storageDisplay').textContent = JSON.stringify({ value: val, savedAt: time }, null, 2);
+        }
+
+        // 49. Clear
+        function clearStorage() {
+            localStorage.removeItem('app_data_722');
+            localStorage.removeItem('app_data_722_time');
+            document.getElementById('storageInput').value = '';
+            document.getElementById('storageDisplay').textContent = 'null';
+        }
+
+        // ===== 50. COMBINED LIST + SEARCH + FILTER =====
+        var comboData = [
+            { name: 'React', tag: 'framework' },
+            { name: 'Vue', tag: 'framework' },
+            { name: 'Tailwind CSS', tag: 'styling' },
+            { name: 'Bootstrap', tag: 'styling' },
+            { name: 'Node.js', tag: 'backend' },
+            { name: 'Express', tag: 'backend' },
+            { name: 'TypeScript', tag: 'language' },
+            { name: 'Python', tag: 'language' },
+            { name: 'MongoDB', tag: 'database' },
+            { name: 'PostgreSQL', tag: 'database' }
+        ];
+        var comboFilter = 'all';
+
+        function renderComboFilters() {
+            var tags = ['all'];
+            comboData.forEach(function(d) { if (tags.indexOf(d.tag) === -1) tags.push(d.tag); });
+            var html = '';
+            tags.forEach(function(t) {
+                html += '<button class="filter-chip' + (comboFilter === t ? ' active' : '') + '" onclick="setComboFilter(\'' + t + '\')">' + t + '</button>';
+            });
+            document.getElementById('comboFilters').innerHTML = html;
+        }
+
+        function setComboFilter(tag) {
+            comboFilter = tag;
+            renderCombo();
+        }
+
+        function renderCombo() {
+            var search = document.getElementById('comboSearch').value.toLowerCase();
+            var filtered = comboData.filter(function(d) {
+                var matchTag = comboFilter === 'all' || d.tag === comboFilter;
+                var matchSearch = d.name.toLowerCase().indexOf(search) !== -1;
+                return matchTag && matchSearch;
+            });
+            renderComboFilters();
+            var list = document.getElementById('comboList');
+            if (filtered.length === 0) {
+                list.innerHTML = '<div class="list-empty" style="display:block;"><div class="icon">🔍</div><p>No items match your criteria.</p></div>';
+            } else {
+                var html = '';
+                filtered.forEach(function(d) {
+                    html += '<div class="combo-item"><span>' + d.name + '</span><span class="tag">' + d.tag + '</span></div>';
+                });
+                list.innerHTML = html;
+            }
+            document.getElementById('comboInfo').textContent = 'Showing ' + filtered.length + ' of ' + comboData.length + ' items';
+        }
+
+        function resetCombo() {
+            comboFilter = 'all';
+            document.getElementById('comboSearch').value = '';
+            renderCombo();
+        }
+
+        renderCombo();
+    </script>
+
+</body>
+</html>
